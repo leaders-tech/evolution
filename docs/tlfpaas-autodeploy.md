@@ -86,6 +86,8 @@ Frontend:
 
 - keep nginx listening on `8080`;
 - keep `USER nginx` in the final stage;
+- give the `nginx` user its own uid (not the stock 101): tlfpaas limits processes per uid across the server, so a shared uid fails with `exec /docker-entrypoint.sh: resource temporarily unavailable`; keep `worker_processes` small;
+- keep nginx runtime files (pid, temp paths) directly in `/tmp`: tlfpaas mounts an empty `/tmp` tmpfs at runtime, so folders made in the image under `/tmp` disappear;
 - keep `VITE_BACKEND_URL` as the only current frontend build-time variable;
 - keep `VITE_BACKEND_URL=/api` for tlfpaas and same-origin production.
 
