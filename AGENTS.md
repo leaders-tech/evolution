@@ -1,4 +1,4 @@
-# Template PWA Agent Notes
+# Evolution Lab Agent Notes
 
 ## Template lifecycle
 
@@ -11,8 +11,37 @@
 
 ## Current ownership
 
-- Remaining template: the entire repository, including demo login/admin accounts, notes, pages, branding, PWA assets, migrations, tests, development helpers, and deployment examples.
-- User application: none yet. Dependency maintenance and template instruction updates do not turn the starter into a user application.
+The user's application is **Evolution Lab**: a browser evolution simulator. Colonies of creatures with genes and a small
+neural-network brain live in a 2D world, gather wood/stone/crystal, build at their base, trade, ally, and fight.
+
+- User application:
+  - Simulation core (runs in a Web Worker, TypeScript, typed arrays): `frontend/src/sim/` — `world.ts` (creatures,
+    food, senses, actions, life and death), `genome.ts`, `brain.ts`, `colonies.ts` (buildings, stockpiles, trade,
+    war/alliance), `grid.ts`, `rng.ts`, `stats.ts`, `settings.ts`, `snapshot.ts` (save/load), `protocol.ts`,
+    `sim.worker.ts`.
+  - Rendering: `frontend/src/render/` (Canvas2D glow renderer, camera).
+  - UI: `frontend/src/pages/SimulatorPage.tsx`, `RunsPage.tsx`, `LoginPage.tsx` (login + register),
+    `frontend/src/features/sim/`, `frontend/src/features/charts/`, `frontend/src/features/runs/`, app layout in
+    `frontend/src/app/App.tsx`, dark theme in `frontend/src/index.css`, "Evolution Lab" icon and PWA identity.
+  - Backend: register endpoint (`backend/auth/routes.py`), saved worlds API `backend/http/runs.py`,
+    `backend/db/sim_runs.py`, `create_user` in `backend/db/users.py`, migration `004_create_sim_runs.py`.
+  - Tests: `frontend/src/**/*.test.ts(x)`, `frontend/tests/e2e/simulator.spec.ts`, `accounts.spec.ts`,
+    `backend/tests/test_register.py`, `backend/tests/test_runs.py`.
+- Remaining template (kept because it still works for this app, change freely): login/refresh/logout cookie auth,
+  dev users `user`/`admin`, the admin user list page (`AdminPage.tsx`), the WebSocket example (`backend/ws/`,
+  `frontend/src/shared/socket.ts`, not used by the simulator), Docker/deploy files, dev helper scripts, and the
+  template wording in `README.md` (only its first section is about this app).
+
+## Simulator rules of thumb
+
+- The simulation must stay deterministic for a seed: use `Rng` from `frontend/src/sim/rng.ts`, never `Math.random`
+  inside `frontend/src/sim/`.
+- Keep the hot loop (`World.updateCreature`) free of per-tick allocations: typed arrays, no new objects or closures.
+- When you add a creature field, also add it to `moveCreature` in `world.ts` and to `snapshot.ts`.
+- When you add a gene, add it to `GENES` in `genome.ts`, give it an energy cost in `computeDerived`, and charts and the
+  inspector pick it up automatically. When you add a brain input/output, update `INPUTS`/`OUTPUTS` in `brain.ts`; old
+  saves will no longer load (bump `SNAPSHOT_VERSION`).
+- Saved worlds are a few MB (base64 in JSON, stored as BLOB). Limits live in `backend/http/runs.py`.
 
 ## Working defaults
 

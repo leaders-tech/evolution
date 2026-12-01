@@ -1,14 +1,19 @@
-# Template PWA
+# Evolution Lab
 
-This is a teaching template for school projects. It has a frontend (the part users see in a browser) and a backend (the server that stores data).
+An evolution simulator in the browser. Several colonies start at their bases. Every creature has genes (size, speed,
+vision, diet, aggression, litter size, lifespan, and more) and a small brain (a neural network). Creatures eat, fight,
+carry wood, stone, and crystal home, and have babies with slightly changed genes and brains. Colonies build nests, food
+stores, and walls, trade spare resources, make alliances, and go to war. Charts show how each gene changes over time and
+which genes really help to have babies. Logged-in players can save worlds on the server and open them later.
 
 **What is inside:**
 
-- **Frontend** — React app with TypeScript, built with Vite, styled with Tailwind CSS.
-- **Backend** — Python web server using aiohttp, stores data in a SQLite file.
+- **Frontend** — React app with TypeScript, built with Vite, styled with Tailwind CSS. The simulation runs in a Web
+  Worker (`frontend/src/sim/`) and is drawn on a canvas (`frontend/src/render/`).
+- **Backend** — Python web server using aiohttp, stores accounts and saved worlds in a SQLite file.
 - **Tests** — automated checks that verify the app works correctly.
 
-This starter is meant to be replaced as you build your own app. You can remove any demo page, feature, branding, or tool you do not need. Keep each `AGENTS.md` up to date with what is still a template and what now belongs to your app. Remove the template-only instructions when that transition is complete.
+The rest of this guide comes from the starter template and explains how to set up, run, test, and deploy the project.
 
 ---
 
@@ -278,7 +283,7 @@ cd frontend
 npm run test:e2e
 ```
 
-Playwright opens Chromium, clicks through the app, and checks login, cookie refresh, redirects, notes, live updates between tabs, and error messages.
+Playwright opens Chromium, clicks through the app, and checks the running simulation, clicking creatures, charts, register, login, cookie refresh, saving and opening worlds, redirects, and error messages.
 
 ### Run all tests at once
 
@@ -539,4 +544,4 @@ A second pass replaced string app/request keys with typed aiohttp keys in `backe
 
 A third pass added the required `ADMIN_PASSWORD` admin account, the tlfpaas deploy guide, setup through "Use this template", generated PNG/ICO icons from `frontend/public/icon.svg` (`npm run icons`), a 404 page, React 19 `useActionState` forms, a shared Playwright MCP config in `.mcp.json`, and rules for storing uploads as SQLite BLOBs.
 
-Before turning this into a public app, decide how real users will sign up, add login rate limits, and choose the required session revocation rules. The current signed access cookie lasts up to two hours, and logout does not revoke a copied access cookie or other open WebSocket connections. The in-memory WebSocket hub assumes one backend process. Offline mode caches the app shell; it does not save notes without a server connection. These are application decisions to revisit as real features replace the demo.
+Before turning this into a public app, decide how real users will sign up, add login rate limits, and choose the required session revocation rules. The current signed access cookie lasts up to two hours, and logout does not revoke a copied access cookie or other open WebSocket connections. The in-memory WebSocket hub assumes one backend process. Offline mode caches the app shell; it does not save worlds without a server connection. These are application decisions to revisit as real features replace the demo.

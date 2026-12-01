@@ -19,15 +19,15 @@ export function AdminPage() {
   }, []);
 
   return (
-    <section className="rounded-3xl border border-slate-200/80 bg-white/90 p-6 shadow-lg shadow-slate-200/70">
-      <h2 className="text-2xl font-semibold text-slate-900">Admin page</h2>
-      <p className="mt-2 text-slate-600">This page shows a simple protected admin-only endpoint.</p>
-      {error ? <p className="mt-4 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p> : null}
+    <section className="mx-auto max-w-4xl rounded-3xl border border-white/10 bg-slate-900/70 p-6">
+      <h2 className="text-2xl font-semibold text-white">Admin page</h2>
+      <p className="mt-2 text-slate-400">All accounts. Only the admin can see this page.</p>
+      {error ? <p className="mt-4 rounded-2xl bg-rose-500/15 px-4 py-3 text-sm text-rose-200">{error}</p> : null}
       <div className="mt-5 space-y-3">
         {users.map((user) => (
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3" key={user.id}>
-            <span className="font-medium text-slate-900">{user.username}</span>
-            <span className="ml-2 text-sm text-slate-600">{user.is_admin ? "admin" : "user"}</span>
+          <div className="rounded-2xl border border-white/10 bg-slate-800/60 px-4 py-3" key={user.id}>
+            <span className="font-medium text-white">{user.username}</span>
+            <span className="ml-2 text-sm text-slate-400">{user.is_admin ? "admin" : "user"}</span>
           </div>
         ))}
       </div>

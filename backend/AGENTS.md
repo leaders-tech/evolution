@@ -1,13 +1,14 @@
 # Backend Agent Notes
 
-## Template lifecycle and current ownership
+## Current ownership
 
-- This backend is starter template material. None of its code, demo behavior, tables, routes, dependencies, or architecture must be preserved for its own sake.
-- Replace or remove starter parts as the user's requested application takes shape. The defaults below apply until the user needs a different design.
-- With every application feature request, update this file and the root `AGENTS.md` to identify remaining template parts and actual user application parts. Update `backend/db/AGENTS.md` too when database ownership changes.
-- Remaining template: all of `backend/`, including auth, demo users, notes, admin endpoints, WebSocket examples, migrations, and tests.
-- User application: none yet.
-- When the transition is complete, remove template inventories and all template-specific wording and instructions here; retain only instructions for the user's backend.
+- User application (Evolution Lab): `POST /api/auth/register` in `auth/routes.py`, saved worlds API in `http/runs.py`
+  (`/api/runs/list`, `/get`, `/save`, `/delete`), `db/sim_runs.py`, `create_user` in `db/users.py`,
+  `migrations/004_create_sim_runs.py` (also drops the old starter `notes` table), `tests/test_register.py`,
+  `tests/test_runs.py`, the bigger `client_max_size` in `main.py`.
+- Remaining template: login/refresh/logout cookie auth, dev users and `ensure_admin`, admin user list endpoint,
+  WebSocket hub and `/ws` (not used by the simulator), config, logging, and their tests.
+- The simulation itself runs in the browser. The backend only stores accounts and saved worlds.
 
 ## Working defaults
 

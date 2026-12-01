@@ -1,4 +1,4 @@
-"""Handle login, refresh, logout, and current-user auth endpoints.
+"""Handle register, login, refresh, logout, and current-user auth endpoints.
 
 Edit this file when auth endpoint behavior, cookies, or refresh-session rules change.
 Copy the route and helper pattern here when you add another small auth endpoint group.
@@ -7,6 +7,7 @@ Copy the route and helper pattern here when you add another small auth endpoint 
 from __future__ import annotations
 
 import hmac
+import re
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
@@ -14,11 +15,11 @@ from aiohttp import web
 
 from backend.app_keys import DB, SETTINGS
 from backend.auth.access import require_user
-from backend.auth.passwords import verify_password
+from backend.auth.passwords import hash_password, verify_password
 from backend.auth.tokens import build_access_token, create_refresh_token_pair, hash_refresh_token
 from backend.config import Settings
 from backend.db.refresh_sessions import create_session, delete_expired_sessions, delete_session, get_session, rotate_session
-from backend.db.users import get_user_by_id, get_user_by_username, row_to_user
+from backend.db.users import create_user, get_user_by_id, get_user_by_username, row_to_user
 from backend.http.json_api import AppError, ok, read_json
 from backend.http.middleware import require_allowed_origin
 
@@ -67,12 +68,37 @@ async def login(request: web.Request) -> web.Response:
     if not username or not password:
         raise AppError(400, "bad_request", "Username and password are required.")
 
-    db = request.app[DB]
-    settings = request.app[SETTINGS]
-    user_row = await get_user_by_username(db, username)
+    user_row = await get_user_by_username(request.app[DB], username)
     if user_row is None or not verify_password(user_row["password_hash"], password):
         raise AppError(401, "invalid_credentials", "Wrong username or password.")
 
+    return await _start_session(request, user_row)
+
+
+USERNAME_PATTERN = re.compile(r"^[A-Za-z0-9_]{3,32}$")
+MIN_PASSWORD_LENGTH = 6
+
+
+async def register(request: web.Request) -> web.Response:
+    """Create a normal user account and log in right away."""
+    require_allowed_origin(request)
+    payload = await read_json(request)
+    username = payload.get("username")
+    password = payload.get("password")
+    if not isinstance(username, str) or not USERNAME_PATTERN.match(username.strip()):
+        raise AppError(400, "bad_request", "Username must be 3-32 letters, numbers, or _.")
+    if not isinstance(password, str) or len(password) < MIN_PASSWORD_LENGTH or len(password) > 200:
+        raise AppError(400, "bad_request", f"Password must be at least {MIN_PASSWORD_LENGTH} characters.")
+    user_row = await create_user(request.app[DB], username.strip(), hash_password(password))
+    if user_row is None:
+        raise AppError(409, "username_taken", "This username is already taken.")
+    return await _start_session(request, user_row)
+
+
+async def _start_session(request: web.Request, user_row: Any) -> web.Response:
+    """Create a refresh session for the user and return the user with fresh auth cookies."""
+    db = request.app[DB]
+    settings = request.app[SETTINGS]
     old_cookie = _parse_refresh_cookie(request.cookies.get(settings.refresh_cookie_name))
     if old_cookie is not None:
         await delete_session(db, old_cookie[0])
@@ -145,6 +171,7 @@ async def me(request: web.Request) -> web.Response:
 
 
 def setup_auth_routes(app: web.Application) -> None:
+    app.router.add_post("/api/auth/register", register)
     app.router.add_post("/api/auth/login", login)
     app.router.add_post("/api/auth/refresh", refresh)
     app.router.add_post("/api/auth/logout", logout)

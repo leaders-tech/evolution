@@ -50,7 +50,7 @@ async def test_login_invalid_credentials(client, create_user, auth_headers) -> N
 
 @pytest.mark.asyncio
 async def test_requires_auth(client) -> None:
-    response = await client.post("/api/notes/list", json={})
+    response = await client.post("/api/runs/list", json={})
     assert response.status == 401
 
 
@@ -111,7 +111,7 @@ async def test_non_json_write_request_returns_400(client, create_user, auth_head
     await login(client, "user", "user", auth_headers)
 
     response = await client.post(
-        "/api/notes/save",
+        "/api/runs/save",
         data="text=bad",
         headers={"Origin": "http://127.0.0.1:5101", "Content-Type": "application/x-www-form-urlencoded"},
     )

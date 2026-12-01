@@ -1,13 +1,16 @@
 # Frontend Agent Notes
 
-## Template lifecycle and current ownership
+## Current ownership
 
-- This frontend is a starter template. Nothing in its demo pages, features, design, branding, assets, dependencies, or tooling must be preserved for its own sake.
-- Replace or remove starter UI and flows to build what the user requests. The defaults below do not require retaining the template's product or architecture.
-- With every application feature request, update this file and the root `AGENTS.md` in the same change. Identify remaining template pages/features and the parts that now belong to the user's application.
-- Remaining template: all of `frontend/`, including the home/login/dashboard/admin pages, notes panel, auth/socket examples, PWA branding/assets, and tests.
-- User application: none yet.
-- When the transition is complete, remove template inventories and all template-specific wording and instructions here. Keep instructions that describe the user's frontend.
+- User application (Evolution Lab): `src/sim/` (simulation core + worker), `src/render/` (canvas renderer and camera),
+  `src/features/sim/`, `src/features/charts/`, `src/features/runs/`, `src/pages/SimulatorPage.tsx`,
+  `src/pages/RunsPage.tsx`, `src/pages/LoginPage.tsx` (login and register), `src/app/App.tsx` layout, dark theme,
+  icon and PWA identity, unit tests next to these files, `tests/e2e/simulator.spec.ts`, `tests/e2e/accounts.spec.ts`.
+- Remaining template: `src/pages/AdminPage.tsx`, `src/pages/NotFoundPage.tsx`, `src/app/auth.tsx` cookie session
+  logic, `src/shared/api.ts`, `src/shared/socket.ts` (WebSocket helper, not used by the simulator), `tests/docker/`.
+- The simulation runs in a Web Worker (`src/sim/sim.worker.ts`). The page talks to it only through
+  `src/features/sim/useSimulation.ts` and the message types in `src/sim/protocol.ts`. jsdom has no Worker or canvas,
+  so page tests mock `useSimulation` and `WorldCanvas` (see `src/pages/SimulatorPage.test.tsx`).
 
 ## Working defaults
 
@@ -39,7 +42,7 @@
 
 ## Forms
 
-- Use the React 19 form pattern from `src/pages/LoginPage.tsx` and `src/features/notes/NotesPanel.tsx`:
+- Use the React 19 form pattern from `src/pages/LoginPage.tsx` and `src/features/runs/SaveRunForm.tsx`:
   `useActionState` + `<form action={...}>`. The action returns the error text to show, and the hook gives a `pending`
   flag for disabling the submit button.
 - Keep inputs controlled with `useState` (`value` + `onChange`), so a failed submit keeps what the user typed.
@@ -62,7 +65,7 @@
 ## Real-time updates (WebSocket)
 
 - WebSocket connection logic lives in `src/shared/socket.ts`.
-- `src/pages/DashboardPage.tsx` shows the pattern: call `createUserSocket()` inside a `useEffect` while a user is
+- No page uses the WebSocket right now. To use it: call `createUserSocket()` inside a `useEffect` while a user is
   logged in and call `socket.stop()` in the cleanup. The helper reconnects by itself.
 - Check the browser console for WebSocket errors after any auth or routing change.
 
@@ -75,7 +78,7 @@
 - End-to-end tests use Playwright and live in `frontend/tests/e2e/`.
   Run: `cd frontend && npm run test:e2e`
 - Every new page needs at least one unit test.
-- Every new user flow (login, save a note, etc.) needs an e2e test.
+- Every new user flow (login, save a world, etc.) needs an e2e test.
 - **Always run `npm test` before calling a task done. Fix broken tests before moving on.**
 - Do not delete a test just to make the suite pass — update it to match the new correct behavior.
 

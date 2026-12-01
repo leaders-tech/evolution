@@ -18,6 +18,7 @@ from backend.db.migrations import run_migrations
 from backend.db.seed import ensure_admin, seed_dev_data
 from backend.http.middleware import cors_middleware, error_middleware, request_logging_middleware
 from backend.http.routes import setup_api_routes
+from backend.http.runs import MAX_REQUEST_BYTES, setup_runs_routes
 from backend.logging_config import configure_logging
 from backend.ws.hub import WebSocketHub
 from backend.ws.routes import setup_ws_routes
@@ -58,12 +59,17 @@ def create_app(settings: Settings | None = None) -> web.Application:
     resolved_settings = settings or load_settings()
     validate_settings(resolved_settings)
     configure_logging(resolved_settings)
-    app = web.Application(middlewares=[request_logging_middleware, error_middleware, cors_middleware])
+    # Saved worlds are a few MB, so allow bigger request bodies than the aiohttp default of 1 MiB.
+    app = web.Application(
+        middlewares=[request_logging_middleware, error_middleware, cors_middleware],
+        client_max_size=MAX_REQUEST_BYTES,
+    )
     app[SETTINGS] = resolved_settings
     app[WS_HUB] = WebSocketHub()
 
     setup_auth_routes(app)
     setup_api_routes(app)
+    setup_runs_routes(app)
     setup_ws_routes(app)
 
     app.on_startup.append(on_startup)

@@ -1,4 +1,4 @@
-"""Store and load user rows for login and admin features.
+"""Store and load user rows for login, register, and admin features.
 
 Edit this file when the users table or user query behavior changes.
 Copy this file as a starting point when you add queries for another table.
@@ -96,3 +96,20 @@ async def set_user_password_and_admin(db: aiosqlite.Connection, user_id: int, pa
         (password_hash, int(is_admin), utc_now_text(), user_id),
     )
     await db.commit()
+
+
+async def create_user(db: aiosqlite.Connection, username: str, password_hash: str) -> aiosqlite.Row | None:
+    """Create a normal user. Returns the new row, or None when the username is already taken."""
+    now = utc_now_text()
+    cursor = await db.execute(
+        """
+        INSERT INTO users (username, password_hash, is_admin, created_at, updated_at)
+        VALUES (?, ?, 0, ?, ?)
+        ON CONFLICT(username) DO NOTHING
+        RETURNING id, username, password_hash, is_admin, created_at, updated_at
+        """,
+        (username, password_hash, now, now),
+    )
+    row = await cursor.fetchone()
+    await db.commit()
+    return row

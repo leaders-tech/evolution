@@ -1,5 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#0e1a2b"/>
-  <circle cx="256" cy="256" r="152" fill="#38bdf8"/>
-  <path d="M186 292h140v38H186zm0-118h140v38H186zm48 59h92v38h-92z" fill="#eff6ff"/>
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="#050816"/>
+  <circle cx="240" cy="262" r="200" fill="url(#glow)"/>
+  <path d="M392 262 L282 170 A118 118 0 1 0 282 354 Z" fill="#38bdf8"/>
+  <circle cx="300" cy="248" r="30" fill="#f8fafc"/>
+  <circle cx="150" cy="140" r="34" fill="#f472b6"/>
+  <circle cx="148" cy="384" r="26" fill="#facc15"/>
 </svg>

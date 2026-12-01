@@ -7,8 +7,13 @@ Copy a test pattern here when you add another route or route guard.
 import "@testing-library/jest-dom/vitest";
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("../pages/DashboardPage", () => ({
-  DashboardPage: () => <h2>Dashboard</h2>,
+// The simulator page starts a Web Worker and a canvas, which the test browser (jsdom) does not have.
+vi.mock("../pages/SimulatorPage", () => ({
+  SimulatorPage: () => <h2>Simulator</h2>,
+}));
+
+vi.mock("../pages/RunsPage", () => ({
+  RunsPage: () => <h2>Saved worlds</h2>,
 }));
 
 vi.mock("../pages/AdminPage", () => ({
@@ -38,6 +43,7 @@ function renderApp(path: string, user: User | null, logout = vi.fn()) {
           user,
           loading: false,
           login: vi.fn(),
+          register: vi.fn(),
           logout,
         }}
       >
@@ -48,14 +54,30 @@ function renderApp(path: string, user: User | null, logout = vi.fn()) {
 }
 
 describe("App routes", () => {
-  it("redirects anonymous users to login", () => {
-    renderApp("/dashboard", null);
+  it("shows the simulator on the home address for everyone", () => {
+    renderApp("/", null);
+    expect(screen.getByRole("heading", { name: "Simulator" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Login" })).toBeInTheDocument();
+  });
+
+  it("redirects anonymous users from saved worlds to login", () => {
+    renderApp("/runs", null);
     expect(screen.getByRole("heading", { name: "Login" })).toBeInTheDocument();
+  });
+
+  it("shows saved worlds to logged-in users", () => {
+    renderApp("/runs", userValue);
+    expect(screen.getByRole("heading", { name: "Saved worlds" })).toBeInTheDocument();
+  });
+
+  it("opens the create account page", () => {
+    renderApp("/register", null);
+    expect(screen.getByRole("heading", { name: "Create account" })).toBeInTheDocument();
   });
 
   it("redirects normal users away from admin page", () => {
     renderApp("/admin", userValue);
-    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Simulator" })).toBeInTheDocument();
   });
 
   it("shows the not found page for unknown addresses", () => {
@@ -65,9 +87,9 @@ describe("App routes", () => {
 
   it("shows a logout failure while keeping the current page", async () => {
     const logout = vi.fn().mockRejectedValueOnce(new Error("Could not reach the server."));
-    renderApp("/dashboard", userValue, logout);
+    renderApp("/runs", userValue, logout);
     await userEvent.click(screen.getByRole("button", { name: "Logout" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not reach the server.");
-    expect(screen.getByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Saved worlds" })).toBeInTheDocument();
   });
 });

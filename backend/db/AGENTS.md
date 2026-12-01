@@ -1,13 +1,12 @@
 # DB Agent Notes
 
-## Template lifecycle and current ownership
+## Current ownership
 
-- This database layer is a starter template. No demo table, query, seed data, migration example, or helper must be kept merely because it came with the template.
-- Replace or remove starter schema and queries as needed for the user's application. Preserve actual user data when changing an application database.
-- With every database feature request, update the ownership inventory here and in the root and backend `AGENTS.md` files. Say which tables and modules are still examples and which now belong to the user's application.
-- Remaining template: all of `backend/db/` and the example `users`, `refresh_sessions`, and `notes` schema in `backend/migrations/`.
-- User application: none yet.
-- When no template parts remain, remove all template inventories, wording, and template-only rules here. Keep only instructions for the application database.
+- User application: `sim_runs` table (`migrations/004_create_sim_runs.py`, `db/sim_runs.py`): one saved world per row,
+  `state_json` TEXT plus `snapshot` BLOB; list queries never select those two big columns. `create_user` in
+  `db/users.py` for the register endpoint.
+- Remaining template: `users` and `refresh_sessions` tables and their modules, `seed.py`. The starter `notes` table was
+  dropped by migration 004; `003_create_notes.py` stays because migrations are history.
 
 ## Working defaults
 
@@ -34,7 +33,7 @@
   one SQLite file under `/data` that is easy to back up, download from https://files.tlfedu.tech, and move.
 - Use a separate STRICT table, for example `files (id INTEGER PRIMARY KEY, owner_id INTEGER NOT NULL REFERENCES users(id)
   ON DELETE CASCADE, filename TEXT NOT NULL, content_type TEXT NOT NULL, size INTEGER NOT NULL, data BLOB NOT NULL,
-  created_at TEXT NOT NULL)`. Do not put the BLOB into a busy table like `users` or `notes`; list queries should not
+  created_at TEXT NOT NULL)`. Do not put the BLOB into a busy table like `users`; list queries should not
   select `data`.
 - Check the size and the content type on the backend before saving. Keep the limit small (a few MB). aiohttp rejects
   request bodies over 1 MiB by default; raise `client_max_size` in `backend/main.py` only as much as needed.

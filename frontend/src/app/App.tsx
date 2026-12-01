@@ -7,11 +7,14 @@ Copy the route pattern here when you add another top-level page.
 import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "./auth";
-import { HomePage } from "../pages/HomePage";
+import { SimulatorPage } from "../pages/SimulatorPage";
 import { LoginPage } from "../pages/LoginPage";
-import { DashboardPage } from "../pages/DashboardPage";
+import { RunsPage } from "../pages/RunsPage";
 import { AdminPage } from "../pages/AdminPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
+
+const linkClass = ({ isActive }: { isActive: boolean }) =>
+  `rounded-full px-3 py-1.5 hover:bg-white/10 ${isActive ? "bg-white/10 text-white" : "text-slate-300"}`;
 
 function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
@@ -28,41 +31,42 @@ function Layout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-slate-200/70 bg-white/70 backdrop-blur">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-4">
-          <div>
-            <h1 className="text-xl font-semibold text-slate-900">Template PWA</h1>
-            <p className="text-sm text-slate-600">Simple starter for school projects.</p>
-          </div>
-          <nav className="flex items-center gap-3 text-sm font-medium text-slate-700">
-            <NavLink className="rounded-full px-3 py-2 hover:bg-slate-100" to="/">
-              Home
+      <header className="border-b border-white/10 bg-slate-950/60 backdrop-blur">
+        <div className="flex items-center justify-between gap-4 px-4 py-2.5">
+          <NavLink to="/" className="flex items-center gap-2">
+            <img src="/icon.svg" alt="" className="h-7 w-7" />
+            <span className="text-lg font-semibold tracking-tight text-white">Evolution Lab</span>
+          </NavLink>
+          <nav className="flex items-center gap-1 text-sm font-medium">
+            <NavLink className={linkClass} to="/" end>
+              Simulator
             </NavLink>
             {user ? (
               <>
-                <NavLink className="rounded-full px-3 py-2 hover:bg-slate-100" to="/dashboard">
-                  Dashboard
+                <NavLink className={linkClass} to="/runs">
+                  Saved worlds
                 </NavLink>
                 {user.is_admin && (
-                  <NavLink className="rounded-full px-3 py-2 hover:bg-slate-100" to="/admin">
+                  <NavLink className={linkClass} to="/admin">
                     Admin
                   </NavLink>
                 )}
-                <button className="rounded-full bg-slate-900 px-4 py-2 text-white" onClick={() => void onLogout()}>
+                <span className="hidden px-2 text-slate-500 sm:inline">{user.username}</span>
+                <button className="rounded-full bg-white/10 px-3 py-1.5 text-slate-100 hover:bg-white/20" onClick={() => void onLogout()}>
                   Logout
                 </button>
               </>
             ) : (
-              <NavLink className="rounded-full bg-slate-900 px-4 py-2 text-white" to="/login">
+              <NavLink className="rounded-full bg-sky-400 px-4 py-1.5 font-semibold text-slate-950 hover:bg-sky-300" to="/login">
                 Login
               </NavLink>
             )}
           </nav>
         </div>
       </header>
-      <main className="mx-auto max-w-5xl px-4 py-8">
+      <main className="p-3">
         {error ? (
-          <p role="alert" className="mb-4 rounded-2xl bg-rose-50 px-4 py-3 text-rose-700">
+          <p role="alert" className="mb-3 rounded-2xl bg-rose-500/15 px-4 py-3 text-rose-200">
             {error}
           </p>
         ) : null}
@@ -75,7 +79,7 @@ function Layout({ children }: { children: React.ReactNode }) {
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) {
-    return <p className="text-slate-600">Loading session...</p>;
+    return <p className="text-slate-400">Loading session...</p>;
   }
   if (!user) {
     return <Navigate to="/login" replace />;
@@ -86,13 +90,13 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
 function RequireAdmin({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
   if (loading) {
-    return <p className="text-slate-600">Loading session...</p>;
+    return <p className="text-slate-400">Loading session...</p>;
   }
   if (!user) {
     return <Navigate to="/login" replace />;
   }
   if (!user.is_admin) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/" replace />;
   }
   return <>{children}</>;
 }
@@ -101,13 +105,14 @@ export function App() {
   return (
     <Layout>
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<SimulatorPage />} />
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<LoginPage mode="register" />} />
         <Route
-          path="/dashboard"
+          path="/runs"
           element={
             <RequireAuth>
-              <DashboardPage />
+              <RunsPage />
             </RequireAuth>
           }
         />
