@@ -44,6 +44,33 @@ describe("World", { timeout: 30_000 }, () => {
     expect(world.foodCount).toBeGreaterThan(500);
   });
 
+  it("thinks every other tick and keeps its last move in between", () => {
+    const world = World.create(SMALL);
+    run(world, 5);
+    // Pick a creature that will NOT think on the next tick: (index + tick) is odd.
+    const nextTick = world.tick + 1;
+    const i = nextTick % 2 === 0 ? 1 : 0;
+    const id = world.id[i];
+    world.x[i] = WORLD_W / 2;
+    world.y[i] = WORLD_H / 2;
+    world.angle[i] = 0;
+    world.lastMove[i] = 0.37;
+    world.lastTurn[i] = 0;
+    const speed = world.rSpeed[i];
+    world.step();
+    const j = world.indexOfId(id);
+    expect(j).toBeGreaterThanOrEqual(0);
+    // It went straight ahead with the same move as before, without asking the brain.
+    expect(world.x[j]).toBeCloseTo(WORLD_W / 2 + 0.37 * speed, 3);
+    expect(world.y[j]).toBeCloseTo(WORLD_H / 2, 3);
+    expect(world.lastMove[j]).toBeCloseTo(0.37, 5);
+    // On the next tick it thinks again, and the brain picks a new move.
+    world.step();
+    const k = world.indexOfId(id);
+    expect(k).toBeGreaterThanOrEqual(0);
+    expect(world.lastMove[k]).not.toBeCloseTo(0.37, 5);
+  });
+
   it("is deterministic: same seed, same world", () => {
     const a = World.create(SMALL);
     const b = World.create(SMALL);

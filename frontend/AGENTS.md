@@ -4,13 +4,19 @@
 
 - User application (Evolution Lab): `src/sim/` (simulation core + worker), `src/render/` (canvas renderer and camera),
   `src/features/sim/`, `src/features/charts/`, `src/features/runs/`, `src/pages/SimulatorPage.tsx`,
-  `src/pages/RunsPage.tsx`, `src/pages/LoginPage.tsx` (login and register), `src/app/App.tsx` layout, dark theme,
+  `src/pages/RunsPage.tsx`, `src/pages/HowItWorksPage.tsx` (plain-English guide to the life rules), `src/pages/LoginPage.tsx` (login and register), `src/app/App.tsx` layout, dark theme,
   icon and PWA identity, unit tests next to these files, `tests/e2e/simulator.spec.ts`, `tests/e2e/accounts.spec.ts`.
 - Remaining template: `src/pages/AdminPage.tsx`, `src/pages/NotFoundPage.tsx`, `src/app/auth.tsx` cookie session
   logic, `src/shared/api.ts`, `src/shared/socket.ts` (WebSocket helper, not used by the simulator), `tests/docker/`.
 - The simulation runs in a Web Worker (`src/sim/sim.worker.ts`). The page talks to it only through
   `src/features/sim/useSimulation.ts` and the message types in `src/sim/protocol.ts`. jsdom has no Worker or canvas,
   so page tests mock `useSimulation` and `WorldCanvas` (see `src/pages/SimulatorPage.test.tsx`).
+- Speed rules in `src/sim/world.ts`: a creature senses and thinks every `THINK_EVERY` ticks (it keeps its last move in
+  between, and eats/bites `THINK_EVERY` times as much on thinking ticks), and each search checks at most `LOOK_LIMIT`
+  things. The worker (`src/sim/sim.worker.ts`) runs 60 ticks per second per 1x by the clock. Measure on one saved
+  crowded world before and after any sim speed change; timings on a busy machine jump by +-30%.
+- When a life rule changes, update `src/pages/HowItWorksPage.tsx` too. Gene, building, and brain lists there are read
+  from the sim code, but numbers in its text (thresholds, intervals) are written by hand.
 
 ## Working defaults
 

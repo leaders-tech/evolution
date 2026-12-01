@@ -8,13 +8,14 @@ import { NavLink, Navigate, Route, Routes } from "react-router-dom";
 import { useState } from "react";
 import { useAuth } from "./auth";
 import { SimulatorPage } from "../pages/SimulatorPage";
+import { HowItWorksPage } from "../pages/HowItWorksPage";
 import { LoginPage } from "../pages/LoginPage";
 import { RunsPage } from "../pages/RunsPage";
 import { AdminPage } from "../pages/AdminPage";
 import { NotFoundPage } from "../pages/NotFoundPage";
 
 const linkClass = ({ isActive }: { isActive: boolean }) =>
-  `rounded-full px-3 py-1.5 hover:bg-white/10 ${isActive ? "bg-white/10 text-white" : "text-slate-300"}`;
+  `rounded-full px-3 py-1.5 whitespace-nowrap hover:bg-white/10 ${isActive ? "bg-white/10 text-white" : "text-slate-300"}`;
 
 function Layout({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
@@ -35,11 +36,15 @@ function Layout({ children }: { children: React.ReactNode }) {
         <div className="flex items-center justify-between gap-4 px-4 py-2.5">
           <NavLink to="/" className="flex items-center gap-2">
             <img src="/icon.svg" alt="" className="h-7 w-7" />
-            <span className="text-lg font-semibold tracking-tight text-white">Evolution Lab</span>
+            {/* On phones only the icon shows, so the menu fits in one line. */}
+            <span className="sr-only text-lg font-semibold tracking-tight text-white sm:not-sr-only">Evolution Lab</span>
           </NavLink>
-          <nav className="flex items-center gap-1 text-sm font-medium">
+          <nav className="flex flex-wrap items-center justify-end gap-1 text-sm font-medium">
             <NavLink className={linkClass} to="/" end>
               Simulator
+            </NavLink>
+            <NavLink className={linkClass} to="/how">
+              How it works
             </NavLink>
             {user ? (
               <>
@@ -106,6 +111,7 @@ export function App() {
     <Layout>
       <Routes>
         <Route path="/" element={<SimulatorPage />} />
+        <Route path="/how" element={<HowItWorksPage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<LoginPage mode="register" />} />
         <Route

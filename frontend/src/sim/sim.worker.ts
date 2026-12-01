@@ -11,8 +11,12 @@ import { World } from "./world";
 
 let world = World.create(DEFAULT_SETTINGS);
 let running = true;
-// How many ticks to run per frame. 0 means "turbo": run as many ticks as fit in ~25 ms.
+// Speed multiplier from the page: 1x = 60 ticks per second, 3x = 180, 10x = 600. 0 means "Max": as fast as possible.
 let ticksPerFrame = 1;
+const BASE_TICKS_PER_SECOND = 60;
+// Ticks we still owe to keep the chosen speed. Time-based, so a slow timer does not slow the world down.
+let owed = 0;
+let lastLoopAt = performance.now();
 let waitingForPage = false;
 let lastStatsAt = 0;
 let tickCounterStart = performance.now();
@@ -49,10 +53,15 @@ function loop(): void {
   try {
     if (running) {
       if (ticksPerFrame > 0) {
-        for (let t = 0; t < ticksPerFrame; t++) {
+        const target = BASE_TICKS_PER_SECOND * ticksPerFrame;
+        // Never owe more than 1/10 s of ticks: if the computer is too slow, run at its best speed instead of piling up.
+        owed = Math.min(owed + ((started - lastLoopAt) * target) / 1000, target / 10 + 1);
+        // Keep ~14 ms per loop so the worker can still answer the page quickly.
+        while (owed >= 1 && performance.now() - started < 14) {
           world.step();
+          tickCounter++;
+          owed--;
         }
-        tickCounter += ticksPerFrame;
       } else {
         while (performance.now() - started < 25) {
           world.step();
@@ -76,6 +85,10 @@ function loop(): void {
   } catch (error) {
     running = false;
     send({ type: "error", message: error instanceof Error ? error.message : "The simulation stopped because of an error." });
+  }
+  lastLoopAt = started;
+  if (!running) {
+    owed = 0;
   }
   const spent = performance.now() - started;
   setTimeout(loop, ticksPerFrame === 0 ? 0 : Math.max(0, 16 - spent));

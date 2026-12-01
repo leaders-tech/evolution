@@ -76,3 +76,17 @@ test("a new world starts from the beginning with the chosen number of colonies",
   await expect(page.getByRole("article", { name: /colony$/ })).toHaveCount(2);
   expect(await readTick(page)).toBeLessThan(300);
 });
+
+test("the How it works guide opens from the menu and links back", async ({ page }) => {
+  const pageErrors: string[] = [];
+  page.on("pageerror", (error) => pageErrors.push(error.message));
+  await page.goto("/");
+  await page.getByRole("link", { name: "How it works" }).click();
+  await expect(page).toHaveURL(/\/how$/);
+  await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
+  await page.getByRole("link", { name: "Trade, alliances, and war" }).click();
+  await expect(page.getByRole("heading", { name: "Trade, alliances, and war" })).toBeInViewport();
+  await page.getByRole("link", { name: "Back to the simulator" }).click();
+  await expect(page.getByTestId("tick")).toBeVisible();
+  expect(pageErrors).toEqual([]);
+});

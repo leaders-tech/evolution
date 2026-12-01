@@ -26,6 +26,14 @@ const BUILD_INTERVAL = 200;
 const DIPLOMACY_INTERVAL = 300;
 const SPECIES_SPLIT = 0.45;
 const DEPOSIT_REWARD = 6;
+// Speed: a creature checks at most this many things per search (plants, meat, friends, strangers).
+// In a crowd it takes the nearest of what it saw, like a real animal. Without this, crowds cost "everyone x everyone".
+const LOOK_LIMIT = 48;
+// Even if nothing fits yet (for example, all behind its back), stop after this many checks.
+const LOOK_HARD_LIMIT = 192;
+// Speed: a creature looks around and thinks only every THINK_EVERY ticks. In between it keeps going the way it decided.
+// On thinking ticks it eats and bites THINK_EVERY times as much, so the balance stays the same.
+const THINK_EVERY = 2;
 
 export const FOOD_PLANT = 0;
 export const FOOD_MEAT = 1;
@@ -107,6 +115,9 @@ export class World {
   /** Bit r is set when a colony needs resource r for its next building. */
   neededMask = new Int32Array(8);
   private inputs = new Float32Array(N_IN);
+  // The last move and turn the brain chose, used on ticks when the creature does not think.
+  lastMove: Float32Array;
+  lastTurn: Float32Array;
   private hidden = new Float32Array(N_HID);
   private outputs = new Float32Array(N_OUT);
   deadFlags: Uint8Array;
@@ -117,6 +128,8 @@ export class World {
     this.capacity = settings.maxPopulation + 64;
     const cap = this.capacity;
     this.x = new Float32Array(cap);
+    this.lastMove = new Float32Array(cap);
+    this.lastTurn = new Float32Array(cap);
     this.y = new Float32Array(cap);
     this.angle = new Float32Array(cap);
     this.energy = new Float32Array(cap);
@@ -223,6 +236,8 @@ export class World {
     this.x[slot] = clamp(x, 5, WORLD_W - 5);
     this.y[slot] = clamp(y, 5, WORLD_H - 5);
     this.angle[slot] = this.rng.range(-Math.PI, Math.PI);
+    this.lastMove[slot] = 0;
+    this.lastTurn[slot] = 0;
     this.colony[slot] = colonyId;
     this.id[slot] = this.nextId++;
     this.species[slot] = speciesId;
@@ -371,6 +386,19 @@ export class World {
     const myColony = this.colony[i];
     const k = this.settings.colonyCount;
 
+    // Not a thinking tick for this creature: keep moving the same way, then do the body upkeep.
+    if ((i + this.tick) % THINK_EVERY !== 0) {
+      const restCost = this.moveBody(i, this.lastMove[i], this.lastTurn[i]);
+      if (this.pickCooldown[i] > 0) {
+        this.pickCooldown[i]--;
+      }
+      if (this.reproCooldown[i] > 0) {
+        this.reproCooldown[i]--;
+      }
+      this.upkeep(i, restCost, this.flags[i] & (FLAG_EAT | FLAG_ATTACK));
+      return;
+    }
+
     // --- Senses: nearest plant and meat in sight. ---
     // We look at grid cells in rings around the creature and stop as soon as no closer thing can exist.
     const homeCx = Math.floor(x / CELL);
@@ -386,7 +414,8 @@ export class World {
     for (let layer = 0; layer < 2; layer++) {
       let best = -1;
       let bestD2 = vision2;
-      for (let ring = 0; ring <= maxRing; ring++) {
+      let looked = 0;
+      search: for (let ring = 0; ring <= maxRing; ring++) {
         const near = (ring - 1) * CELL;
         if (near > 0 && near * near >= bestD2) {
           break;
@@ -398,6 +427,9 @@ export class World {
             const f = fg.items[s];
             if (this.fe[f] <= 0) {
               continue;
+            }
+            if (++looked > LOOK_LIMIT && (best >= 0 || looked > LOOK_HARD_LIMIT)) {
+              break search;
             }
             const dx = this.fx[f] - x;
             const dy = this.fy[f] - y;
@@ -428,7 +460,8 @@ export class World {
     const cg = this.creatureGrid;
     let friend = -1;
     let friendD2 = vision2;
-    for (let ring = 0; ring <= maxRing; ring++) {
+    let looked = 0;
+    friendSearch: for (let ring = 0; ring <= maxRing; ring++) {
       const near = (ring - 1) * CELL;
       if (near > 0 && near * near >= friendD2) {
         break;
@@ -440,6 +473,9 @@ export class World {
           const j = cg.items[s];
           if (j === i || this.deadFlags[j] !== 0) {
             continue;
+          }
+          if (++looked > LOOK_LIMIT && (friend >= 0 || looked > LOOK_HARD_LIMIT)) {
+            break friendSearch;
           }
           const dx = this.x[j] - x;
           const dy = this.y[j] - y;
@@ -458,7 +494,8 @@ export class World {
     }
     let other = -1;
     let otherD2 = vision2;
-    for (let ring = 0; ring <= maxRing; ring++) {
+    looked = 0;
+    otherSearch: for (let ring = 0; ring <= maxRing; ring++) {
       const near = (ring - 1) * CELL;
       if (near > 0 && near * near >= otherD2) {
         break;
@@ -474,6 +511,9 @@ export class World {
             const j = cg.items[s];
             if (this.deadFlags[j] !== 0) {
               continue;
+            }
+            if (++looked > LOOK_LIMIT && (other >= 0 || looked > LOOK_HARD_LIMIT)) {
+              break otherSearch;
             }
             const dx = this.x[j] - x;
             const dy = this.y[j] - y;
@@ -557,23 +597,7 @@ export class World {
     let flags = 0;
     const g = i * GENE_COUNT;
     const size = this.rSize[i];
-    const thrust = out[OUT.move] > 0 ? out[OUT.move] : out[OUT.move] * 0.3;
-    const newAngle = a + out[OUT.turn] * 0.18;
-    this.angle[i] = newAngle > Math.PI ? newAngle - Math.PI * 2 : newAngle < -Math.PI ? newAngle + Math.PI * 2 : newAngle;
-    const speed = thrust * this.rSpeed[i];
-    let nx = x + Math.cos(this.angle[i]) * speed;
-    let ny = y + Math.sin(this.angle[i]) * speed;
-    if (nx < size || nx > WORLD_W - size) {
-      nx = clamp(nx, size, WORLD_W - size);
-      this.angle[i] = Math.PI - this.angle[i];
-    }
-    if (ny < size || ny > WORLD_H - size) {
-      ny = clamp(ny, size, WORLD_H - size);
-      this.angle[i] = -this.angle[i];
-    }
-    this.x[i] = nx;
-    this.y[i] = ny;
-    let cost = this.rIdleCost[i] + Math.abs(thrust) * this.rSpeed[i] * this.rSpeed[i] * size * 0.0009;
+    let cost = this.moveBody(i, out[OUT.move], out[OUT.turn]);
 
     // Eat: the nearest plant or meat in reach, whichever gives more energy.
     if (out[OUT.eat] > 0) {
@@ -585,7 +609,7 @@ export class World {
       const meatEff = 0.15 + 0.85 * diet;
       const target = plantOk && (!meatOk || plantEff >= meatEff) ? plant : meatOk ? meat : -1;
       if (target >= 0) {
-        const take = Math.min(this.rEat[i], this.fe[target]);
+        const take = Math.min(this.rEat[i] * THINK_EVERY, this.fe[target]);
         this.fe[target] -= take;
         this.energy[i] += take * (this.ftype[target] === FOOD_MEAT ? meatEff * 1.6 : plantEff);
         flags |= FLAG_EAT;
@@ -599,10 +623,10 @@ export class World {
         const aggression = this.genes[g + G.aggression];
         const armor = this.genes[other * GENE_COUNT + G.armor];
         const war = relation === "war" ? 1.25 : 1;
-        const damage = (0.4 + 3 * aggression) * (0.5 + size / 12) * (1 - 0.6 * armor) * war;
+        const damage = (0.4 + 3 * aggression) * (0.5 + size / 12) * (1 - 0.6 * armor) * war * THINK_EVERY;
         this.health[other] -= damage;
         this.diplomacy.damage[myColony * k + this.colony[other]] += damage;
-        cost += 0.06 + aggression * 0.05;
+        cost += (0.06 + aggression * 0.05) * THINK_EVERY;
         flags |= FLAG_ATTACK;
         if (this.health[other] <= 0) {
           this.deadFlags[other] = 1;
@@ -624,6 +648,55 @@ export class World {
       }
     }
 
+    // Reproduce: babies get part of the energy and a mutated copy of genes and brain.
+    if (this.reproCooldown[i] > 0) {
+      this.reproCooldown[i]--;
+    } else if (out[OUT.reproduce] > 0 && this.age[i] > MATURITY && this.energy[i] > this.rMaxEnergy[i] * 0.6) {
+      this.reproduce(i);
+      flags |= FLAG_BABY;
+    }
+
+    this.upkeep(i, cost, flags);
+  }
+
+  /** Turns and moves a creature, bounces it off the map edges, and returns the energy this cost. */
+  private moveBody(i: number, move: number, turn: number): number {
+    this.lastMove[i] = move;
+    this.lastTurn[i] = turn;
+    const a = this.angle[i];
+    const x = this.x[i];
+    const y = this.y[i];
+    const size = this.rSize[i];
+    const thrust = move > 0 ? move : move * 0.3;
+    const newAngle = a + turn * 0.18;
+    this.angle[i] = newAngle > Math.PI ? newAngle - Math.PI * 2 : newAngle < -Math.PI ? newAngle + Math.PI * 2 : newAngle;
+    const speed = thrust * this.rSpeed[i];
+    let nx = x + Math.cos(this.angle[i]) * speed;
+    let ny = y + Math.sin(this.angle[i]) * speed;
+    if (nx < size || nx > WORLD_W - size) {
+      nx = clamp(nx, size, WORLD_W - size);
+      this.angle[i] = Math.PI - this.angle[i];
+    }
+    if (ny < size || ny > WORLD_H - size) {
+      ny = clamp(ny, size, WORLD_H - size);
+      this.angle[i] = -this.angle[i];
+    }
+    this.x[i] = nx;
+    this.y[i] = ny;
+    const cost = this.rIdleCost[i] + Math.abs(thrust) * this.rSpeed[i] * this.rSpeed[i] * size * 0.0009;
+    return cost;
+  }
+
+  /** Body upkeep every tick: deliveries and food store at home, walls, healing, energy use, ageing, death. */
+  private upkeep(i: number, cost: number, flags: number): void {
+    const k = this.settings.colonyCount;
+    const myColony = this.colony[i];
+    const nx = this.x[i];
+    const ny = this.y[i];
+    const home = this.colonies[myColony];
+    const hdx = home.baseX - nx;
+    const hdy = home.baseY - ny;
+    const homeDist = Math.sqrt(hdx * hdx + hdy * hdy);
     // At home: drop carried items, share extra energy with the food store, eat from it when hungry.
     const atHome = homeDist < baseRadius(home);
     if (atHome) {
@@ -665,14 +738,6 @@ export class World {
           this.health[i] -= 0.25 * base.levels[2];
         }
       }
-    }
-
-    // Reproduce: babies get part of the energy and a mutated copy of genes and brain.
-    if (this.reproCooldown[i] > 0) {
-      this.reproCooldown[i]--;
-    } else if (out[OUT.reproduce] > 0 && this.age[i] > MATURITY && this.energy[i] > this.rMaxEnergy[i] * 0.6) {
-      this.reproduce(i);
-      flags |= FLAG_BABY;
     }
 
     // Health slowly heals when the creature has energy.
@@ -834,6 +899,8 @@ export class World {
     this.x[to] = this.x[from];
     this.y[to] = this.y[from];
     this.angle[to] = this.angle[from];
+    this.lastMove[to] = this.lastMove[from];
+    this.lastTurn[to] = this.lastTurn[from];
     this.energy[to] = this.energy[from];
     this.health[to] = this.health[from];
     this.age[to] = this.age[from];
