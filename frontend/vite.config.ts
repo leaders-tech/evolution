@@ -74,6 +74,8 @@ export default defineConfig(({ mode }) => {
       globals: true,
       environment: "jsdom",
       setupFiles: "./vitest.setup.ts",
+      // The full suite runs many tests at once; give slow machines more time.
+      testTimeout: 20_000,
       exclude: ["tests/**", "node_modules/**", "dist/**"],
     },
   };

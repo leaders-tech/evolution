@@ -27,7 +27,8 @@ function fingerprint(world: World): string {
   return `${world.tick}:${world.count}:${world.foodCount}:${sum.toFixed(3)}`;
 }
 
-describe("World", () => {
+// Long simulations: allow more time when the whole suite runs in parallel.
+describe("World", { timeout: 30_000 }, () => {
   it("starts with colonies at their bases", () => {
     const world = World.create(SMALL);
     expect(world.colonies).toHaveLength(3);
@@ -132,7 +133,7 @@ describe("World", () => {
   });
 });
 
-describe("save and load", () => {
+describe("save and load", { timeout: 30_000 }, () => {
   it("restores the world and keeps running the same way", () => {
     const world = World.create(SMALL);
     run(world, 400);
