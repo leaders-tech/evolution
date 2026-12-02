@@ -145,6 +145,24 @@ describe("World", { timeout: 30_000 }, () => {
     expect(meatAfter).toBeGreaterThan(meatBefore);
   });
 
+  it("a baby that dies at once gives back less energy than it had", () => {
+    // Otherwise colonies could "farm" energy from dying babies and the population would explode.
+    const world = World.create(SMALL);
+    world.age[0] = 0;
+    world.energy[0] = 10;
+    world.health[0] = -50;
+    const meatBefore = world.foodCount;
+    world.step();
+    let newMeat = 0;
+    for (let f = meatBefore; f < world.foodCount; f++) {
+      if (world.ftype[f] === FOOD_MEAT) {
+        newMeat += world.fe[f];
+      }
+    }
+    expect(newMeat).toBeGreaterThan(0);
+    expect(newMeat).toBeLessThan(10);
+  });
+
   it("picks the creature under the mouse", () => {
     const world = World.create(SMALL);
     expect(world.pick(world.x[5], world.y[5], 3)).toBe(world.id[5]);

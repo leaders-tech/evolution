@@ -866,8 +866,11 @@ export class World {
         i++;
         continue;
       }
+      // A body is worth more the more it has grown, so a baby that dies at once gives back less than it cost.
+      // (Before, every body gave a fixed bonus, and colonies "farmed" energy from dying babies.)
       const size = this.rSize[i];
-      this.dropMeat(this.x[i], this.y[i], 20 + size * size * 1.2 + Math.max(0, this.energy[i]) * 0.5);
+      const grown = Math.min(1, this.age[i] / MATURITY);
+      this.dropMeat(this.x[i], this.y[i], (8 + size * size * 0.8) * grown + Math.max(0, this.energy[i]) * 0.5);
       this.stats.recordDeath(this, i);
       const colony = this.colonies[this.colony[i]];
       colony.population--;

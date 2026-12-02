@@ -150,7 +150,7 @@ export function HowItWorksPage() {
           <li>After giving birth the parent must rest for 120 ticks.</li>
           <li>Every baby gets slightly changed genes and brain weights. The Mutation rate gene controls how big the changes are, so evolution can even tune its own speed.</li>
           <li>When a baby&apos;s genes become very different from the first member of its species, it starts a new species. The Charts tab counts species.</li>
-          <li>The world has a population limit (Max population in World settings). Above it, nobody is born.</li>
+          <li>Food is the real limit: when there are too many mouths, plants run out and the weakest starve. There is also a big safety limit (Safety limit in World settings) so a computer does not freeze.</li>
         </ul>
       </Section>
 
@@ -158,7 +158,7 @@ export function HowItWorksPage() {
         <ul className="list-disc space-y-1 pl-5">
           <li>Plants grow all the time, mostly on fertile meadows: the places where you see many green dots. Every base has a small meadow next to it.</li>
           <li>Seasons: summer and winter change every 2000 ticks. In summer plants grow faster, in winter slower. Creatures that store energy survive winter.</li>
-          <li>Meat appears where a creature dies. It rots slowly. Meat eaters (Diet close to 1) get much more energy from it.</li>
+          <li>Meat appears where a creature dies. A grown body gives more meat than a baby. It rots slowly. Meat eaters (Diet close to 1) get much more energy from it.</li>
           <li>
             Resource deposits: <span className="text-amber-300">wood</span> grows near meadows, <span className="text-slate-200">stone</span> is
             all over the map, <span className="text-cyan-300">crystal</span> is only in the center. Deposits slowly grow back.

@@ -20,10 +20,11 @@ from backend.http.middleware import require_allowed_origin
 
 MAX_RUNS_PER_USER = 30
 MAX_NAME_LENGTH = 80
+# A world with 12000 creatures is about 10 MB.
 MAX_STATE_BYTES = 3 * 1024 * 1024
-MAX_SNAPSHOT_BYTES = 6 * 1024 * 1024
+MAX_SNAPSHOT_BYTES = 16 * 1024 * 1024
 # The whole JSON request: base64 makes the snapshot about 4/3 bigger, plus the state JSON.
-MAX_REQUEST_BYTES = 12 * 1024 * 1024
+MAX_REQUEST_BYTES = 26 * 1024 * 1024
 
 
 def _read_id(payload: dict) -> int:

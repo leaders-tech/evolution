@@ -41,7 +41,10 @@ neural-network brain live in a 2D world, gather wood/stone/crystal, build at the
 - When you add a gene, add it to `GENES` in `genome.ts`, give it an energy cost in `computeDerived`, and charts and the
   inspector pick it up automatically. When you add a brain input/output, update `INPUTS`/`OUTPUTS` in `brain.ts`; old
   saves will no longer load (bump `SNAPSHOT_VERSION`).
-- Saved worlds are a few MB (base64 in JSON, stored as BLOB). Limits live in `backend/http/runs.py`.
+- Saved worlds are a few MB, up to ~10 MB at the 12000 safety limit (base64 in JSON, stored as BLOB). Limits live in
+  `backend/http/runs.py`.
+- Population is limited by food, not by the safety limit. Keep energy conserved: a dying body must never give back
+  more energy than it cost (see `removeDead`), or populations explode.
 
 ## Working defaults
 
